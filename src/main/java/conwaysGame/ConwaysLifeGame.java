@@ -14,9 +14,9 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 public class ConwaysLifeGame extends Application{
-    int rows = 130;
-    int columns = 130;
-    int sizeOfSquare = 5;
+    int rows = 100;
+    int columns = 100;
+    int sizeOfSquare = 10;
     double timePerStep = 0.5;
     byte[][] grid = new byte[rows][columns];
     List<int[]> directions = List.of(new int[]{1,0},new int[]{1,1}, new int[]{0,1}, new int[]{-1,1}, new int[]{-1,0}, new int[]{-1,-1}, new int[]{0,-1}, new int[]{1,-1});
