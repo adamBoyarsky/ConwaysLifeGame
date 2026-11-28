@@ -14,11 +14,11 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 public class ConwaysLifeGame extends Application{
-    int rows = 70;
-    int columns = 70;
-    int sizeOfSquare = 10;
+    int rows = 130;
+    int columns = 130;
+    int sizeOfSquare = 5;
     double timePerStep = 0.5;
-    boolean[][] grid = new boolean[rows][columns];
+    byte[][] grid = new byte[rows][columns];
     List<int[]> directions = List.of(new int[]{1,0},new int[]{1,1}, new int[]{0,1}, new int[]{-1,1}, new int[]{-1,0}, new int[]{-1,-1}, new int[]{0,-1}, new int[]{1,-1});
     boolean started = false;
     boolean[][] createdInDrag = new boolean[rows][columns];
@@ -34,7 +34,7 @@ public class ConwaysLifeGame extends Application{
         clear.setOnAction(event -> {
             for (int row = 0; row < rows; row++){
                 for (int column = 0;column < columns; column++){
-                    grid[row][column] = false;
+                    grid[row][column] = (byte)00000000;
                 }
             }
             drawGrid(grid, gc, sizeOfSquare);
@@ -45,7 +45,7 @@ public class ConwaysLifeGame extends Application{
         canvas.setOnMouseClicked(event -> {
             int x = (int)(event.getX()/sizeOfSquare);
             int y = (int)(event.getY()/sizeOfSquare);
-            grid[(int)y][(int)x] = !grid[(int)y][(int)x];
+            grid[(int)y][(int)x] ^= (CellProperties.ALIVE.getValue());
             drawGrid(grid, gc, sizeOfSquare);
         });
 
@@ -60,7 +60,7 @@ public class ConwaysLifeGame extends Application{
                 return;
             }
             createdInDrag[y][x] = true;
-            grid[(int)y][(int)x] = !grid[(int)y][(int)x];
+            grid[(int)y][(int)x] ^= CellProperties.ALIVE.getValue();
             drawGrid(grid, gc, sizeOfSquare);
         });        
 
@@ -129,37 +129,41 @@ public class ConwaysLifeGame extends Application{
 
     }
 
-    public boolean[][] update(boolean[][] grid){
-        boolean[][] newGrid = new boolean[grid.length][grid[0].length];
+    public byte[][] update(byte[][] grid){
+        byte[][] newGrid = new byte[grid.length][grid[0].length];
+        return conwaysBase(grid, newGrid);
+    }
 
+    public byte[][] conwaysBase(byte[][]grid, byte[][] newGrid){
         for(int row = 0; row < grid.length; row++){
             for(int column = 0; column < grid[0].length; column++){
                 int neighbors = getNeighbors(grid, row, column);
-                newGrid[row][column] = (neighbors == 3 || (grid[row][column] && neighbors == 2));
+                boolean alive = (grid[row][column] & CellProperties.ALIVE.getValue()) != 0;
+                if((alive && neighbors == 2) || neighbors == 3)
+                    newGrid[row][column] ^= CellProperties.ALIVE.getValue();
             }
         }
         for (int row = 0; row < grid.length; row++){
             System.arraycopy(newGrid[row], 0, grid[row], 0, grid[0].length);
         }
-
-        return newGrid;
+        return newGrid;        
     }
 
-    public int getNeighbors(boolean[][] grid, int row, int column){
+    public int getNeighbors(byte[][] grid, int row, int column){
         int neighbors = 0;
         for (int[] direction : directions){
             int neighborRow = direction[0] + row;
             int neighborColumn = direction[1] + column;
             
             if (isInBounds(grid, neighborRow, neighborColumn)){
-                neighbors += grid[neighborRow][neighborColumn] ? 1 : 0;
+                neighbors += (grid[neighborRow][neighborColumn] & CellProperties.ALIVE.getValue()) != 0 ? 1 : 0;
             }
         }
 
         return neighbors;
     }
 
-    public boolean isInBounds(boolean[][] grid, int neighborRow, int neighborColumn){
+    public boolean isInBounds(byte[][] grid, int neighborRow, int neighborColumn){
         boolean isInBounds = true;
         if (neighborRow < 0 || neighborRow > grid.length - 1){
             isInBounds = false;
@@ -168,16 +172,17 @@ public class ConwaysLifeGame extends Application{
             isInBounds = false;
         }
 
+
         return isInBounds;
     }
 
-    public void drawGrid(boolean[][] grid, GraphicsContext gc, int sizeOfSquare){
+    public void drawGrid(byte[][] grid, GraphicsContext gc, int sizeOfSquare){
         gc.setFill(Color.WHITE);
         gc.fillRect(0, 0, sizeOfSquare*rows, sizeOfSquare*columns);
 
         for (int row = 0; row < grid.length; row++){
             for (int column = 0; column < grid[0].length; column++){
-                if(grid[row][column] == true){
+                if((grid[row][column] & CellProperties.ALIVE.getValue()) != 0){
                     gc.setFill(Color.BLACK);
                     gc.fillRect(column*sizeOfSquare, row*sizeOfSquare, sizeOfSquare, sizeOfSquare);
                 }
@@ -185,10 +190,10 @@ public class ConwaysLifeGame extends Application{
         }
 
         gc.setStroke(Color.GRAY);
-        for (int row = 0; row < rows; row++){
+        for (int row = 0; row <= rows; row++){
             gc.strokeLine(0, row*sizeOfSquare, columns*sizeOfSquare, row*sizeOfSquare);
         }
-        for (int column = 0; column < columns; column++){
+        for (int column = 0; column <= columns; column++){
             gc.strokeLine(column*sizeOfSquare, 0, column*sizeOfSquare, rows*sizeOfSquare);
         }        
         
